@@ -1,0 +1,5 @@
+*.bin
+*.fw
+__pycache__/
+*.pyc
+.DS_Store
