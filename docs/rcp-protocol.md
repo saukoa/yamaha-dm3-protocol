@@ -2,6 +2,8 @@
 
 Yamaha DM3 exposes a text-based Remote Control Protocol on **TCP port 49280**. No authentication is required. This is the same RCP used across the Yamaha ProAudio range (TF, CL, QL series) but was not officially documented for the DM3 by Yamaha.
 
+**All addresses in this document are live-tested on DM3 V3.10.** Addresses marked with ✓ return valid responses. The RCP exposes a subset of parameters only — faders, on/off, and ToMix send levels. Most DSP parameters (EQ, compressor, delay, gate), Matrix bus faders, and scene recall are not available via RCP.
+
 ---
 
 ## Connection
@@ -45,105 +47,85 @@ The DM3 sends a NOTIFY for every parameter change — from hardware moves, scene
 ← ERROR UnknownAddress
 ```
 
-Returned for invalid addresses (e.g. DCA, which is not exposed).
-
 ---
 
 ## Value encoding
 
 - **Fader levels**: dB × 100, signed integer. Range `-32768` (−∞ / fully off) to `1000` (+10.00 dB). Unity (0 dB) = `0`.
 - **On/Off**: `0` = off, `1` = on.
-- **Gain**: dB × 100.
 
 ---
 
-## Address reference
+## Index encoding
 
-Addresses follow the pattern `MIXER:Current/<Collection>/<Parameter>`. Index1 is the channel/bus number (0-based). Index2 is typically `0` (used for stereo pairs on some parameters).
+For channel parameters: `index1` = channel number (0-based), `index2` = sub-index.
+For ToMix sends: `index1` = channel, `index2` = mix bus number (0–5 for Mix 1–6).
+For bus parameters: `index1` = bus number, `index2` = `0`.
 
-### Input channels
+---
 
-16 mono input channels (index1 = 0–15).
+## Confirmed address reference
+
+### Input channels — 16 mono (index1 = 0–15) ✓
 
 | Address | Description |
 |---|---|
 | `MIXER:Current/InCh/Fader/Level <ch> 0` | Fader level (dB×100) |
 | `MIXER:Current/InCh/Fader/On <ch> 0` | Fader on/off |
-| `MIXER:Current/InCh/Input/Gain <ch> 0` | Head amp gain (dB×100, ±24.00 dB) |
-| `MIXER:Current/InCh/Input/Phase <ch> 0` | Phase invert (0/1) |
 | `MIXER:Current/InCh/ToMix/Level <ch> <mix>` | Send level to Mix bus (mix = 0–5) |
 | `MIXER:Current/InCh/ToMix/On <ch> <mix>` | Send on/off to Mix bus |
-| `MIXER:Current/InCh/ToMix/Pre <ch> <mix>` | Send Pre/Post (0=Post, 1=Pre) |
-| `MIXER:Current/InCh/ToMatrix/Level <ch> <mx>` | Send level to Matrix (mx = 0–1) |
-| `MIXER:Current/InCh/ToMatrix/On <ch> <mx>` | Send on/off to Matrix |
 
-### ST input channels
-
-2 stereo input channels (index1 = 0–1).
+### ST input channels — 2 stereo (index1 = 0–1) ✓
 
 | Address | Description |
 |---|---|
 | `MIXER:Current/StInCh/Fader/Level <ch> 0` | Fader level |
 | `MIXER:Current/StInCh/Fader/On <ch> 0` | Fader on/off |
-| `MIXER:Current/StInCh/ToMix/Level <ch> <mix>` | Send to Mix bus |
-| `MIXER:Current/StInCh/ToMatrix/Level <ch> <mx>` | Send to Matrix |
+| `MIXER:Current/StInCh/ToMix/Level <ch> <mix>` | Send level to Mix bus |
+| `MIXER:Current/StInCh/ToMix/On <ch> <mix>` | Send on/off to Mix bus |
 
-### FX return channels
-
-4 FX return channels (index1 = 0–3).
+### FX return channels — 4 (index1 = 0–3) ✓
 
 | Address | Description |
 |---|---|
 | `MIXER:Current/FxRtnCh/Fader/Level <ch> 0` | Fader level |
 | `MIXER:Current/FxRtnCh/Fader/On <ch> 0` | Fader on/off |
 
-### Mix buses
-
-6 mix buses (index1 = 0–5).
+### Mix buses — 6 (index1 = 0–5) ✓
 
 | Address | Description |
 |---|---|
 | `MIXER:Current/Mix/Fader/Level <bus> 0` | Fader level |
 | `MIXER:Current/Mix/Fader/On <bus> 0` | Fader on/off |
 
-### Matrix buses
-
-2 matrix buses (index1 = 0–1).
-
-| Address | Description |
-|---|---|
-| `MIXER:Current/Matrix/Fader/Level <bus> 0` | Fader level |
-| `MIXER:Current/Matrix/Fader/On <bus> 0` | Fader on/off |
-
-### Stereo bus
-
-Index1 = 0 (L) or 1 (R) for stereo parameters; use `0 0` for mono level.
+### Stereo bus ✓
 
 | Address | Description |
 |---|---|
 | `MIXER:Current/St/Fader/Level 0 0` | Stereo bus fader level |
 | `MIXER:Current/St/Fader/On 0 0` | Stereo bus on/off |
-| `MIXER:Current/St/ToMatrix/Level 0 <mx>` | Stereo → Matrix send level |
-| `MIXER:Current/St/ToMatrix/On 0 <mx>` | Stereo → Matrix send on/off |
-| `MIXER:Current/St/ToMatrix/Pre 0 <mx>` | Stereo → Matrix Pre/Post (0=Post, 1=Pre) |
-
-### DCA
-
-**Not exposed.** `MIXER:Current/DCA/Fader/Level 0 0` returns `ERROR UnknownAddress`. DCA is confirmed not routable via RCP in V3.10.
-
-### Mute groups
-
-6 mute groups (index1 = 0–5).
-
-| Address | Description |
-|---|---|
-| `MIXER:Current/MuteGroup/On <group> 0` | Mute group on/off |
 
 ---
 
-## Notes on address naming
+## Not exposed via RCP
 
-The exact RCP address strings for a given DM3 firmware version can differ from other Yamaha models. The addresses above were confirmed by live traffic capture on a DM3 running V3.10. The `InCh`/`StInCh`/`FxRtnCh` naming may differ — verify with `nc` if a parameter returns `ERROR UnknownAddress`.
+The following were tested and all return `ERROR UnknownAddress` on V3.10:
+
+| Parameter | Why it matters |
+|---|---|
+| `Matrix/Fader/Level` / `On` | Matrix bus fader — use MMIX/MPRC binary protocol |
+| `St/ToMatrix/Level` / `On` / `Pre` | Stereo → Matrix sends — use MMIX/MPRC |
+| `InCh/ToMix/Pre` | Send pre/post switching — use MMIX/MPRC |
+| `InCh/ToMatrix/Level` / `On` | Input → Matrix sends — use MMIX/MPRC |
+| `InCh/Input/Gain` / `Phase` | Head amp gain and phase — use MMIX/MPRC |
+| `MuteGroup/On` | Mute group triggers — use MMIX/MPRC |
+| `FxBus/Fader/Level` / `On` | FX bus faders — use MMIX/MPRC |
+| `InCh/AutoMixer/On` | Automixer — use MMIX/MPRC |
+| All DSP parameters | PEQ, GEQ, Comp, Gate, Delay — use MMIX/MPRC |
+| DCA | Not implemented in V3.10 firmware |
+| Scene recall / store | Not available via RCP — use MMIX/MPRC |
+
+For parameters not exposed by RCP, use the [MMIX/MPRC binary protocol](mmix-mprc-protocol.md) on port 50368.
 
 ---
 

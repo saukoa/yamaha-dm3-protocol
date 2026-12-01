@@ -112,6 +112,15 @@ FirmwarePath=/yamaha/firmware
 
 The `format.sh` script confirms systemd: `systemctl stop yamaha-recplay` / `systemctl start yamaha-recplay`. SSH (port 22) is not enabled.
 
+**Open TCP ports (full scan of 1–65535 on V3.10):**
+
+| Port | Service |
+|---|---|
+| 49280 | RCP — text protocol |
+| 50368 | MMIX/MPRC — binary protocol (DM3 Editor) |
+
+No web UI, no Telnet, no additional management interfaces. The attack surface is limited to these two ports.
+
 ---
 
 ## Checksum field
