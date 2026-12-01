@@ -114,12 +114,17 @@ The `format.sh` script confirms systemd: `systemctl stop yamaha-recplay` / `syst
 
 **Open TCP ports (full scan of 1–65535 on V3.10):**
 
-| Port | Service |
-|---|---|
-| 49280 | RCP — text protocol |
-| 50368 | MMIX/MPRC — binary protocol (DM3 Editor) |
+| Port | Service | Notes |
+|---|---|---|
+| 5355 | LLMNR | Link-Local Multicast Name Resolution — passive, no TCP response |
+| 49280 | RCP | Text protocol — mixing control |
+| 49312 | RCP variant | Same `get`/`set` format as RCP, different address namespace — not yet decoded |
+| 50001 | Diagnostics | Banner: `####--- DM3/3S Diagnostics ---###` — command format unknown |
+| 50368 | MMIX/MPRC | Binary protocol — DM3 Editor |
 
-No web UI, no Telnet, no additional management interfaces. The attack surface is limited to these two ports.
+Port 49312 accepts the same line-delimited ASCII format as RCP and returns `ERROR get UnknownAddress` (not `WrongFormat`) for untested addresses, confirming the address format is correct. No address namespace has yet been found that returns a valid response — the address space is distinct from the `MIXER:Current/...` namespace on 49280.
+
+Port 50001 is a diagnostics shell. It responds to unknown commands with `DIAG COMMAND ERROR! <cmd>` — implying a command whitelist exists, but the command format has not been cracked from outside the firmware binary.
 
 ---
 
