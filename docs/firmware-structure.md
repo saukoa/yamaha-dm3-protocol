@@ -118,13 +118,13 @@ The `format.sh` script confirms systemd: `systemctl stop yamaha-recplay` / `syst
 |---|---|---|
 | 5355 | LLMNR | Link-Local Multicast Name Resolution — passive, no TCP response |
 | 49280 | RCP | Text protocol — mixing control |
-| 49312 | RCP variant | Same `get`/`set` format as RCP, different address namespace — not yet decoded |
-| 50001 | Diagnostics | Banner: `####--- DM3/3S Diagnostics ---###` — command format unknown |
+| 49312 | SCP / R2D | Device telemetry — `R2D:` namespace, 59 read-only parameters |
+| 50001 | Diagnostics | `DiagFramework::DiagConsole` — line-delimited command shell |
 | 50368 | MMIX/MPRC | Binary protocol — DM3 Editor |
 
-Port 49312 accepts the same line-delimited ASCII format as RCP and returns `ERROR get UnknownAddress` (not `WrongFormat`) for untested addresses, confirming the address format is correct. No address namespace has yet been found that returns a valid response — the address space is distinct from the `MIXER:Current/...` namespace on 49280.
+**Port 49312** runs Yamaha's SCP (Simple Control Protocol) exposing the R2D (Remote 2 Device) namespace. It is a device health and telemetry protocol — not for audio control. All 59 parameters are read-only. Example: `get R2D:Profile/Version/Firmware 0 0` → `"V3.10a"`. See the wiki Additional Ports page for the full parameter table with live values.
 
-Port 50001 is a diagnostics shell. It responds to unknown commands with `DIAG COMMAND ERROR! <cmd>` — implying a command whitelist exists, but the command format has not been cracked from outside the firmware binary.
+**Port 50001** is a diagnostics shell. Working commands: `DANTE_VER_FIRM`, `DANTE_VER_HARD`, `DANTE_VER_YAMAHA`, `ECHO ON/OFF`, `DEBUG_START`, `DEBUG_END`. **`DIAG_INIT` halts the entire application and requires a power cycle — do not send it remotely.** Hardware commands (`FPGA_MUTE`, `ALL_LEDS`, `DA_AMUTE`, `DBG_CALIB`, `ADDA_ENABLE/DISABLE`) exist in the firmware binary but must not be run on a live system.
 
 ---
 
